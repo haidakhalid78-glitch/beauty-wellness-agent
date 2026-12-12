@@ -1,43 +1,31 @@
-name: Beauty Website Builder Agent
+name: Build Aura Beauty Magazine
 
 on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+  workflow_dispatch: # Manual publishing/build check only
 
 permissions:
   contents: write
 
 jobs:
-  build-and-notify:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
-
-      - name: Esegui Agente Creatore Sito
+          python-version: '3.11'
+      - name: Generate static page from reviewed template
+        run: python agent_beauty.py
+      - name: Commit generated page if changed
         run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          
-          # Mostra i file presenti per debug
-          echo "File nella directory corrente:"
-          ls -la
-          
-          # Esegue l'agente (modifica 'agent.py' se si trova in una sottocartella)
-          python agent.py
-
-      - name: Commit e Push del sito generato
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add index.html
-          git commit -m "Auto-generazione sito Bellezza & Benessere" || echo "No changes to commit"
-          git pull origin main --rebase
-          git push origin main
+          if git diff --cached --quiet; then
+            echo "The page is already up to date."
+          else
+            git commit -m "Build Aura Beauty Magazine page"
+            git push
+          fi
